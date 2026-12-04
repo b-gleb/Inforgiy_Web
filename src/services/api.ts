@@ -7,7 +7,20 @@ const api = axios.create({
   baseURL: apiUrl
 });
 
-type Department = string;
+/**
+ * Request interceptor: attaches the JWT from the in-memory token store to
+ * every outgoing request. The header is only added when a token is present,
+ * so the unauthenticated `/auth/telegram-webapp` call works without it.
+ */
+api.interceptors.request.use(config => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Shared primitive types (kept only for internal use)
 type UserId = number;
 type ISODate = `${number}-${number}-${number}`;
 type DateRange = ISODate[];
