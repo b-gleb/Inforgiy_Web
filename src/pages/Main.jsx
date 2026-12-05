@@ -51,10 +51,10 @@ function Main() {
 
   // Default branch: first of the user's departments, persisted in sessionStorage
   useEffect(() => {
-    const slugs = Object.keys(departments);
-    if (slugs.length > 0 && !sessionStorage.getItem("branch")) {
-      setBranch(slugs[0]);
-      sessionStorage.setItem("branch", slugs[0]);
+    const departmentIds = Object.keys(departments);
+    if (departmentIds.length > 0 && !sessionStorage.getItem("branch")) {
+      setBranch(departmentIds[0]);
+      sessionStorage.setItem("branch", departmentIds[0]);
     }
   }, [departments]);
 

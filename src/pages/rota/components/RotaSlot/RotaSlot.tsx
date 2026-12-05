@@ -4,7 +4,7 @@ import UserBox from "@/pages/rota/components/UserBox/UserBox";
 import type { User as UserType } from "@/types/user";
 
 export interface RotaSlotProps {
-  /** Department slug, used to add users to rota and determine the background of an empty slot */
+  /** Department id, used to add users to rota and determine the background of an empty slot */
   department: string;
   /** Label for the time slot */
   label: string;

@@ -18,7 +18,7 @@ import type {
 export interface UserDepartment extends UserDepartmentMembership {
   /** Display name of the department (e.g. "ЛНС"). */
   name: string;
-  /** Max simultaneous duties for this department (from /departments/{slug}). */
+  /** Max simultaneous duties for this department */
   maxDuties: number;
 }
 
@@ -30,7 +30,7 @@ export interface AuthContextValue {
   /** Telegram username with @. null while loading. */
   username: string | null;
   /**
-   * Departments the user belongs to, keyed by slug.
+   * Departments the user belongs to, keyed by department id.
    * Empty object while loading.
    */
   departments: Partial<Record<DepartmentId, UserDepartment>>;
@@ -43,7 +43,7 @@ export interface AuthContextValue {
    * Run the full auth flow:
    *  1. Exchange initDataUnsafe for JWT (or reuse a cached one).
    *  2. Fetch /users/{userId}.
-   *  3. Lazy-fetch /departments/{slug} for each of the user's departments.
+   *  3. Lazy-fetch /departments/{departmentId} for each of the user's departments.
    * Updates `status` and all derived fields reactively.
    */
   login: (initDataUnsafe: object) => Promise<void>;

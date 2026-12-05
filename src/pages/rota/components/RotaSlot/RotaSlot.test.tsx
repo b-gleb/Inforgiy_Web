@@ -77,7 +77,7 @@ describe("RotaSlot", () => {
       expect(root.className).not.toContain("empty");
     });
 
-    it("reflects a different department slug in the empty-state class", () => {
+    it("reflects a different department id in the empty-state class", () => {
       const { container } = setup({ users: [], department: "gp" });
       const root = container.firstElementChild as HTMLElement;
 
