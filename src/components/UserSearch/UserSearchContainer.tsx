@@ -3,18 +3,16 @@ import UserSearch, { type UserSearchProps } from "./UserSearch";
 
 interface UserSearchContainerProps extends Omit<UserSearchProps, "status" | "users"> {
   department: string;
-  initDataUnsafe: object;
 }
 
 export default function UserSearchContainer({
   department,
   showAddUserButton,
-  initDataUnsafe,
   onSelectUser,
   onAddUser,
   onClose
 }: UserSearchContainerProps) {
-  const { status, data } = useGetUsers({ branch: department, initDataUnsafe });
+  const { status, data } = useGetUsers({ branch: department });
   return (
     <div className="popup">
       <UserSearch
