@@ -45,7 +45,7 @@ ModuleRegistry.registerModules([
 
 export default function StatsOverview() {
   const location = useLocation();
-  const { branch, initDataUnsafe } = location.state || {};
+  const { branch } = location.state || {};
   const navigate = useNavigate();
   const gridRef = useRef(null);
   const queryClient = useQueryClient();
@@ -59,7 +59,7 @@ export default function StatsOverview() {
   const [colorMap, setColorMap] = useState({ all: "Все цвета" });
 
   const { data: userIds = [] } = useGetUsers(
-    { branch, initDataUnsafe },
+    { branch },
     { select: users => users.map(user => user.id) }
   );
 
@@ -95,7 +95,7 @@ export default function StatsOverview() {
   });
 
   // Checking if all the neccessary location states exist, otherwise redirect
-  const missingParams = branch === undefined || initDataUnsafe === undefined;
+  const missingParams = branch === undefined;
 
   useEffect(() => {
     if (missingParams) {
