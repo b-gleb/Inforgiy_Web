@@ -24,7 +24,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     const initDataUnsafe = getInitDataUnsafe();
     login(initDataUnsafe);
-  }, []);
+  }, [login]);
 
   // Lazy-load the denied animation only when we know auth is forbidden.
   useEffect(() => {
