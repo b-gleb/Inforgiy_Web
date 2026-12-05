@@ -24,10 +24,9 @@ export default function Profile() {
   const navigate = useNavigate();
 
   // Checking if all the neccessary location states exist, otherwise redirect
-  const { branch, editingUser, initDataUnsafe } = location.state || {};
+  const { branch, editingUser } = location.state || {};
 
-  const hasRequiredParams =
-    branch !== undefined && editingUser !== undefined && initDataUnsafe !== undefined;
+  const hasRequiredParams = branch !== undefined && editingUser !== undefined;
 
   useEffect(() => {
     if (!hasRequiredParams) {
@@ -69,11 +68,7 @@ export default function Profile() {
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <UserEditForm
-                branch={branch}
-                User={editingUser}
-                initDataUnsafe={initDataUnsafe}
-              />
+              <UserEditForm branch={branch} User={editingUser} />
             </AccordionContent>
           </AccordionItem>
 
@@ -105,11 +100,7 @@ export default function Profile() {
                 </AccordionTrigger>
                 <AccordionContent>
                   <Suspense fallback={null}>
-                    <ModifyRotaMulti
-                      branch={branch}
-                      userId={editingUser.id}
-                      initDataUnsafe={initDataUnsafe}
-                    />
+                    <ModifyRotaMulti branch={branch} userId={editingUser.id} />
                   </Suspense>
                 </AccordionContent>
               </AccordionItem>
