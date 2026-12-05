@@ -6,13 +6,11 @@ import { useSwipeable } from "react-swipeable";
 
 // Custom components
 import BranchSelector from "@/components/BranchSelector";
-import Loading from "@/components/loading.jsx";
 import PageSelector from "@/components/PageSelector";
 // API
 import { useRota, useUpdateRota } from "@/hooks/rotaHooks";
+import { useAuth } from "@/hooks/useAuth";
 import RotaSlotContainer from "@/pages/rota/components/RotaSlot/RotaSlotContainer";
-import { getAuth } from "@/services/api.ts";
-import catchResponseError from "@/utils/responseError.jsx";
 import UserDutiesContainer from "./rota/components/UserDuties/UserDutiesContainer";
 
 // CSS
@@ -29,16 +27,13 @@ function Main() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const { userId, departments } = useAuth();
+
   const [today] = useState(() => format(new Date(), "yyyy-MM-dd"));
-  const [initDataUnsafe, setInitDataUnsafe] = useState(null);
-  const [rotaAdmin, setRotaAdmin] = useState([]);
   const [date, setDate] = useState(
     sessionStorage.getItem("date") || format(new Date(), "yyyy-MM-dd")
   );
-  const [userBranches, setUserBranches] = useState(null);
   const [branch, setBranch] = useState(sessionStorage.getItem("branch"));
-  const [isLoading, setIsLoading] = useState(false);
-  const [showForbidden, setShowForbidden] = useState(false);
   const [showRota, setShowRota] = useState(true);
   const [showStatDropdown, setShowStatDropdown] = useState(false);
   const [showPersonalStats, setShowPersonalStats] = useState(false);
@@ -52,22 +47,18 @@ function Main() {
   }, []);
 
   // Animations
-  const [animationDataForbidden, setAnimationDataForbidden] = useState(null);
   const [animationDataShrug, setAnimationDataShrug] = useState(null);
-  // TODO: rework
+
+  // Default branch: first of the user's departments, persisted in sessionStorage
   useEffect(() => {
-    if (!showForbidden) return;
+    const slugs = Object.keys(departments);
+    if (slugs.length > 0 && !sessionStorage.getItem("branch")) {
+      setBranch(slugs[0]);
+      sessionStorage.setItem("branch", slugs[0]);
+    }
+  }, [departments]);
 
-    const controller = new AbortController();
-
-    import("@/assets/denied.json").then(module => {
-      if (!controller.signal.aborted) {
-        setAnimationDataForbidden(module.default);
-      }
-    });
-
-    return () => controller.abort();
-  }, [showForbidden]);
+  const currentDepartment = departments[branch];
 
   const {
     data: rotaData,
@@ -112,12 +103,12 @@ function Main() {
 
   // Prevent main page from scorlling when a pop-up is open on top
   useEffect(() => {
-    if (showUserManagement || showPersonalStats || showForbidden) {
+    if (showUserManagement || showPersonalStats) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
     }
-  }, [showUserManagement, showPersonalStats, showForbidden]);
+  }, [showUserManagement, showPersonalStats]);
 
   useEffect(() => {
     const handleBackClick = () => {
@@ -133,6 +124,7 @@ function Main() {
     }
   }, [showPersonalStats]);
 
+  // Telegram environment setup (theme, expand, last login)
   useEffect(() => {
     const storeLastLogin = () => {
       const currentDateTime = new Date().toISOString();
@@ -149,73 +141,17 @@ function Main() {
       );
     };
 
-    if (!window.Telegram.WebApp) {
-      console.warn("Telegram WebApp is not avaliable");
-      return;
-    } else if (Object.keys(window.Telegram.WebApp.initDataUnsafe).length === 0) {
-      console.log("Using mock Telegram data");
-      console.log(import.meta.env.VITE_INIT_DATA_UNSAFE);
-      sessionStorage.setItem("theme", "light");
-      setInitDataUnsafe(JSON.parse(import.meta.env.VITE_INIT_DATA_UNSAFE));
-    } else {
-      console.log("Using real Telegram data");
-      sessionStorage.setItem("theme", window.Telegram.WebApp.colorScheme);
-      setInitDataUnsafe(window.Telegram.WebApp.initDataUnsafe);
-      window.Telegram.WebApp.disableVerticalSwipes();
-      window.Telegram.WebApp.expand();
+    sessionStorage.setItem("theme", window.Telegram.WebApp.colorScheme || "light");
+
+    if (window.Telegram.WebApp.isVersionAtLeast("6.9")) {
       storeLastLogin();
     }
+
+    if (window.Telegram.WebApp.isVersionAtLeast("7.7")) {
+      window.Telegram.WebApp.disableVerticalSwipes();
+      window.Telegram.WebApp.expand();
+    }
   }, []);
-
-  useEffect(() => {
-    let showLoadingTimeout;
-    let minimumLoadingTimer;
-
-    if (userBranches === null) {
-      // Start a timeout to delay showing the loader
-      showLoadingTimeout = setTimeout(() => {
-        setIsLoading(true);
-      }, 170);
-    } else {
-      if (isLoading) {
-        clearTimeout(minimumLoadingTimer);
-        setTimeout(() => setIsLoading(false), 1000);
-      } else {
-        clearTimeout(showLoadingTimeout);
-      }
-    }
-
-    return () => {
-      clearTimeout(showLoadingTimeout);
-      clearTimeout(minimumLoadingTimer);
-    };
-  }, [userBranches, isLoading]);
-
-  useEffect(() => {
-    const fetchAuthData = async () => {
-      try {
-        const response = await getAuth({ initDataUnsafe });
-
-        setRotaAdmin(response.data.rotaAdmin);
-        setUserBranches(response.data.branches);
-
-        if (sessionStorage.getItem("branch") === null) {
-          setBranch(Object.keys(response.data.branches)[0]);
-          sessionStorage.setItem("branch", Object.keys(response.data.branches)[0]);
-        }
-      } catch (error) {
-        if (error.response.status === 404 || error.response.status === 403) {
-          setShowForbidden(true);
-        } else {
-          catchResponseError(error);
-        }
-      }
-    };
-
-    if (initDataUnsafe !== null) {
-      fetchAuthData();
-    }
-  }, [initDataUnsafe]);
 
   const swipeHandlers = useSwipeable({
     onSwipedLeft: () => {
@@ -271,138 +207,119 @@ function Main() {
     <div className={`app ${sessionStorage.getItem("theme") || "light"}`}>
       <h1 className="text-3xl font-bold mb-2 dark:text-slate-100">График</h1>
 
-      {isLoading && <Loading />}
-
-      {!isLoading && userBranches && (
-        <>
-          {Object.keys(userBranches).length >= 2 && (
-            <BranchSelector
-              userBranches={userBranches}
-              branch={branch}
-              onClick={key => {
-                setBranch(key);
-                sessionStorage.setItem("branch", key);
-                window.Telegram.WebApp.HapticFeedback.impactOccurred("medium");
-              }}
-            />
-          )}
-
-          <PageSelector
-            date={date}
-            onDateChange={newDate => {
-              setDate(newDate);
-              sessionStorage.setItem("date", newDate);
-            }}
-            branch={branch}
-            isRotaAdmin={rotaAdmin.includes(branch)}
-            userBranches={userBranches}
-            initDataUnsafe={initDataUnsafe}
-            navigate={navigate}
-            showStatDropdown={showStatDropdown}
-            setShowStatDropdown={setShowStatDropdown}
-            onShowPersonalStats={() => setShowPersonalStats(true)}
-            onShowUserManagement={() => {
-              setShowUserManagement(true);
-              window.Telegram.WebApp.HapticFeedback.impactOccurred("medium");
-            }}
-          />
-        </>
+      {Object.keys(departments).length >= 2 && (
+        <BranchSelector
+          userBranches={departments}
+          branch={branch}
+          onClick={key => {
+            setBranch(key);
+            sessionStorage.setItem("branch", key);
+            window.Telegram.WebApp.HapticFeedback.impactOccurred("medium");
+          }}
+        />
       )}
 
-      <UserDutiesContainer branch={branch} userId={initDataUnsafe?.user?.id ?? null} />
+      {Object.keys(departments).length > 0 && (
+        <PageSelector
+          date={date}
+          onDateChange={newDate => {
+            setDate(newDate);
+            sessionStorage.setItem("date", newDate);
+          }}
+          branch={branch}
+          isRotaAdmin={currentDepartment?.isAdmin ?? false}
+          maxDuties={currentDepartment?.maxDuties}
+          navigate={navigate}
+          showStatDropdown={showStatDropdown}
+          setShowStatDropdown={setShowStatDropdown}
+          onShowPersonalStats={() => setShowPersonalStats(true)}
+          onShowUserManagement={() => {
+            setShowUserManagement(true);
+            window.Telegram.WebApp.HapticFeedback.impactOccurred("medium");
+          }}
+        />
+      )}
 
-      {userBranches !== null &&
-        (isRotaError ? (
-          <Suspense fallback={null}>
-            <div className="size-7/12 mx-auto">
-              <Lottie animationData={animationDataShrug} />
-              <p className="text-center dark:text-white">
-                График за этот день недоступен :(
-              </p>
-            </div>
-          </Suspense>
-        ) : (
-          <AnimatePresence custom={swipeDirection}>
-            {showRota && (
-              <motion.div
-                {...swipeHandlers}
-                className="grid grid-cols-[repeat(1,1fr)] gap-1.25"
-                key={date}
-                custom={swipeDirection}
-                variants={animationVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-              >
-                {(rotaData ?? []).map((dutyHour, index) => (
-                  <RotaSlotContainer
-                    key={dutyHour.label}
-                    department={branch}
-                    date={date}
-                    initDataUnsafe={initDataUnsafe}
-                    label={dutyHour.label}
-                    users={dutyHour.users}
-                    secondaryUsers={
-                      branch === "di" && date === today
-                        ? secondaryRotaData?.[index]?.users
-                        : undefined
-                    }
-                    canAddSelf={
-                      date >= today &&
-                      !dutyHour.users.some(user => user.id === initDataUnsafe.user.id)
-                    }
-                    canAddOthers={rotaAdmin.includes(branch)}
-                    canRemove={rotaAdmin.includes(branch)}
-                    onRemove={(userId, timeRange) => {
-                      updateRota.mutate(
-                        {
-                          type: "remove",
-                          branch,
-                          date,
-                          timeRange,
-                          userId,
-                          initDataUnsafe
-                        },
-                        {
-                          onSuccess: () => {
-                            window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
-                          }
-                        }
-                      );
-                    }}
-                    onAddSelf={timeRange => {
-                      updateRota.mutate(
-                        {
-                          type: "add",
-                          branch,
-                          date,
-                          timeRange,
-                          userId: initDataUnsafe.user.id,
-                          initDataUnsafe
-                        },
-                        {
-                          onSuccess: () => {
-                            window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
-                          }
-                        }
-                      );
-                    }}
-                  />
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        ))}
+      <UserDutiesContainer branch={branch} userId={userId} />
 
-      {showForbidden && (
+      {isRotaError ? (
         <Suspense fallback={null}>
-          <div className="popup flex justify-center items-center">
-            <div className="w-[50%]">
-              <Lottie animationData={animationDataForbidden} />
-              <p className="text-center dark:text-white">Недостаточно прав!</p>
-            </div>
+          <div className="size-7/12 mx-auto">
+            <Lottie animationData={animationDataShrug} />
+            <p className="text-center dark:text-white">
+              График за этот день недоступен :(
+            </p>
           </div>
         </Suspense>
+      ) : (
+        <AnimatePresence custom={swipeDirection}>
+          {showRota && (
+            <motion.div
+              {...swipeHandlers}
+              className="grid grid-cols-[repeat(1,1fr)] gap-1.25"
+              key={date}
+              custom={swipeDirection}
+              variants={animationVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+            >
+              {(rotaData ?? []).map((dutyHour, index) => (
+                <RotaSlotContainer
+                  key={dutyHour.label}
+                  department={branch}
+                  date={date}
+                  label={dutyHour.label}
+                  users={dutyHour.users}
+                  secondaryUsers={
+                    branch === "di" && date === today
+                      ? secondaryRotaData?.[index]?.users
+                      : undefined
+                  }
+                  canAddSelf={
+                    date >= today &&
+                    userId !== null &&
+                    !dutyHour.users.some(user => user.id === userId)
+                  }
+                  canAddOthers={currentDepartment?.isAdmin ?? false}
+                  canRemove={currentDepartment?.isAdmin ?? false}
+                  onRemove={(removeUserId, timeRange) => {
+                    updateRota.mutate(
+                      {
+                        type: "remove",
+                        branch,
+                        date,
+                        timeRange,
+                        userId: removeUserId
+                      },
+                      {
+                        onSuccess: () => {
+                          window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
+                        }
+                      }
+                    );
+                  }}
+                  onAddSelf={timeRange => {
+                    updateRota.mutate(
+                      {
+                        type: "add",
+                        branch,
+                        date,
+                        timeRange,
+                        userId
+                      },
+                      {
+                        onSuccess: () => {
+                          window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
+                        }
+                      }
+                    );
+                  }}
+                />
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       )}
 
       {showUserManagement && (
@@ -410,15 +327,13 @@ function Main() {
           <UserSearchContainer
             department={branch}
             showAddUserButton={true}
-            initDataUnsafe={initDataUnsafe}
             onSelectUser={userObj => {
               window.Telegram.WebApp.BackButton.offClick(handleUserManagementClose);
               window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
               navigate("./profile", {
                 state: {
                   branch,
-                  editingUser: userObj,
-                  initDataUnsafe
+                  editingUser: userObj
                 }
               });
             }}
@@ -427,8 +342,7 @@ function Main() {
               navigate("./profile", {
                 state: {
                   branch,
-                  editingUser: { id: null, username: "@", color: 0 },
-                  initDataUnsafe
+                  editingUser: { id: null, username: "@", color: 0 }
                 }
               });
             }}
@@ -440,7 +354,7 @@ function Main() {
       {showPersonalStats && (
         <Suspense fallback={null}>
           <div className="popup">
-            <PersonalStats branch={branch} userId={initDataUnsafe.user.id} />
+            <PersonalStats branch={branch} userId={userId} />
           </div>
         </Suspense>
       )}
