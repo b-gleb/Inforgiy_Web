@@ -26,7 +26,6 @@ const preview: Preview = {
     theme: {
       name: "Theme",
       description: "Light or dark color scheme",
-      defaultValue: "light",
       toolbar: {
         title: "Theme",
         icon: "circlehollow",
