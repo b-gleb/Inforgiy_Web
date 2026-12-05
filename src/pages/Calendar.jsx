@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button.jsx";
 
 // API
 import { useUpdateRota } from "@/hooks/rotaHooks";
+import { useAuth } from "@/hooks/useAuth";
 import { getRota } from "@/services/api.ts";
 
 // CSS
@@ -85,14 +86,12 @@ function transformColumnSchemaToRowSchema(columnDefs, data) {
 export default function Calendar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { userId } = useAuth();
 
   // Checking if all the neccessary location states exist, otherwise redirect
-  const { branch, rotaAdmin, maxDuties, initDataUnsafe } = location.state || {};
+  const { branch, rotaAdmin, maxDuties } = location.state || {};
   const hasRequiredParams =
-    branch !== undefined &&
-    rotaAdmin !== undefined &&
-    maxDuties !== undefined &&
-    initDataUnsafe !== undefined;
+    branch !== undefined && rotaAdmin !== undefined && maxDuties !== undefined;
 
   useEffect(() => {
     if (!hasRequiredParams) {
@@ -153,11 +152,11 @@ export default function Calendar() {
         }
       }
 
-      if (value.some(user => user.id === initDataUnsafe.user.id)) {
+      if (value.some(user => user.id === userId)) {
         return "bg-input";
       }
     },
-    [branch, initDataUnsafe.user.id]
+    [branch, userId]
   );
 
   const handleGridReady = useCallback(params => {
@@ -296,8 +295,8 @@ export default function Calendar() {
         branch={branch}
         rotaAdmin={rotaAdmin}
         maxDuties={maxDuties}
+        userId={userId}
         setSelectedCellData={setSelectedCellData}
-        initDataUnsafe={initDataUnsafe}
         closePopup={closePopup}
       />
     </div>
@@ -309,8 +308,8 @@ function CellPopUp({
   branch,
   rotaAdmin,
   maxDuties,
+  userId,
   setSelectedCellData,
-  initDataUnsafe,
   closePopup
 }) {
   const [showSearch, setShowSearch] = useState(null);
@@ -400,8 +399,7 @@ function CellPopUp({
                           handleUpdateCell({
                             type: "remove",
                             branch: branch,
-                            userId: user.id,
-                            initDataUnsafe: initDataUnsafe
+                            userId: user.id
                           });
                         }}
                       >
@@ -416,9 +414,7 @@ function CellPopUp({
 
               <div className="flex justify-between gap-2">
                 {date >= today &&
-                  !selectedCellData.users.some(
-                    user => user.id === initDataUnsafe.user.id
-                  ) &&
+                  !selectedCellData.users.some(user => user.id === userId) &&
                   selectedCellData.users.length < maxDuties && (
                     <Button
                       variant="default"
@@ -428,8 +424,7 @@ function CellPopUp({
                         handleUpdateCell({
                           type: "add",
                           branch: branch,
-                          userId: initDataUnsafe.user.id,
-                          initDataUnsafe: initDataUnsafe
+                          userId
                         });
                       }}
                     >
@@ -460,13 +455,11 @@ function CellPopUp({
           <UserSearchContainer
             department={branch}
             showAddUserButton={false}
-            initDataUnsafe={initDataUnsafe}
             onSelectUser={userObj => {
               handleUpdateCell({
                 type: "add",
                 branch: branch,
-                userId: userObj.id,
-                initDataUnsafe: initDataUnsafe
+                userId: userObj.id
               });
               setShowSearch(null);
             }}
