@@ -15,15 +15,9 @@ interface SearchInfo {
 interface RotaSlotContainerProps extends Omit<RotaSlotProps, "onOpenUserSearch"> {
   /** The date string (yyyy-MM-dd) for the currently displayed rota day */
   date: string;
-  /** Telegram initDataUnsafe object, forwarded to mutations that require auth */
-  initDataUnsafe: object;
 }
 
-export default function RotaSlotContainer({
-  date,
-  initDataUnsafe,
-  ...props
-}: RotaSlotContainerProps) {
+export default function RotaSlotContainer({ date, ...props }: RotaSlotContainerProps) {
   const [searchInfo, setSearchInfo] = useState<SearchInfo | null>(null);
   const updateRota = useUpdateRota();
 
@@ -47,7 +41,6 @@ export default function RotaSlotContainer({
           <UserSearchContainer
             department={props.department}
             showAddUserButton={false}
-            initDataUnsafe={initDataUnsafe}
             onSelectUser={userObj =>
               updateRota.mutate(
                 {
@@ -55,8 +48,7 @@ export default function RotaSlotContainer({
                   branch: props.department,
                   date,
                   timeRange: searchInfo.timeRange,
-                  userId: userObj.id,
-                  initDataUnsafe
+                  userId: userObj.id
                 },
                 {
                   onSuccess: () => {

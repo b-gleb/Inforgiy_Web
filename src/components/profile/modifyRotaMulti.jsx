@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { useAddRotaMulti, useRemoveRotaMulti } from "@/hooks/rotaHooks";
 
-export default function ModifyRotaMulti({ branch, userId, initDataUnsafe }) {
+export default function ModifyRotaMulti({ branch, userId }) {
   // MUTATIONS
   const { mutate: addRotaMulti } = useAddRotaMulti();
   const { mutate: removeRotaMulti } = useRemoveRotaMulti();
@@ -103,8 +103,7 @@ export default function ModifyRotaMulti({ branch, userId, initDataUnsafe }) {
       ),
       daysOfWeek,
       userId,
-      ...(action === "add" && { allowOccupiedSlots }),
-      initDataUnsafe
+      ...(action === "add" && { allowOccupiedSlots })
     };
 
     const toastId = toast.loading("Обновляю график...");

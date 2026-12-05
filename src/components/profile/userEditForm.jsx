@@ -14,7 +14,7 @@ import {
 import { useRemoveUser, useUpdateUser } from "@/hooks/userHooks.js";
 import { userColors } from "@/utils/userColors.js";
 
-export default function UserEditForm({ branch, User, initDataUnsafe }) {
+export default function UserEditForm({ branch, User }) {
   const navigate = useNavigate();
   const [editingUser, setEditingUser] = useState(User);
   const { mutate: updateUser } = useUpdateUser();
@@ -36,7 +36,7 @@ export default function UserEditForm({ branch, User, initDataUnsafe }) {
   const handleSubmit = e => {
     e.preventDefault();
     updateUser(
-      { branch, userObj: editingUser, initDataUnsafe },
+      { branch, userObj: editingUser },
       {
         onSuccess: _data => {
           navigate("/Inforgiy_Web/", {
@@ -107,7 +107,7 @@ export default function UserEditForm({ branch, User, initDataUnsafe }) {
             className="flex-none"
             onClick={() =>
               removeUser(
-                { branch, userId: editingUser.id, initDataUnsafe },
+                { branch, userId: editingUser.id },
                 {
                   onSuccess: _data => {
                     navigate("/Inforgiy_Web/", { state: { showUserManagement: true } });

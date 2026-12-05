@@ -1,5 +1,7 @@
 import axios from "axios";
+import type { Department, DepartmentId, JwtResponse, UserDetail } from "@/types/auth";
 import type { User } from "@/types/user";
+import { getAccessToken, persistToken } from "./tokenStorage";
 
 const apiUrl = import.meta.env.VITE_PROXY_URL;
 
@@ -7,30 +9,44 @@ const api = axios.create({
   baseURL: apiUrl
 });
 
-type Department = string;
+/**
+ * Request interceptor: attaches the JWT from the in-memory token store to
+ * every outgoing request. The header is only added when a token is present,
+ * so the unauthenticated `/auth/telegram-webapp` call works without it.
+ */
+api.interceptors.request.use(config => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Shared primitive types (kept only for internal use)
 type UserId = number;
 type ISODate = `${number}-${number}-${number}`;
 type DateRange = ISODate[];
-type InitDataUnsafe = object;
 
-// /////// //
-// DEFAULT //
-// /////// //
-export const getAuth = async (params: { initDataUnsafe: InitDataUnsafe }) => {
-  const response = await api.post("/api/auth", params);
-  return response;
+// //// //
+// AUTH //
+// //// //
+export const exchangeToken = async (initDataUnsafe: object): Promise<string> => {
+  const response = await api.post<JwtResponse>("/api/auth/telegram-webapp", {
+    initDataUnsafe
+  });
+  return persistToken(response.data);
 };
 
 // //// //
 // ROTA //
 // //// //
-export const getRota = async (params: { branch: Department; date: ISODate }) => {
+export const getRota = async (params: { branch: DepartmentId; date: ISODate }) => {
   const response = await api.get("/api/rota", { params });
   return response.data;
 };
 
 export const getUserDuties = async (params: {
-  branch: Department;
+  branch: DepartmentId;
   userId: UserId;
   startDate: ISODate;
   endDate: ISODate;
@@ -41,38 +57,35 @@ export const getUserDuties = async (params: {
 
 export const updateRota = async (params: {
   type: string;
-  branch: Department;
+  branch: DepartmentId;
   date: ISODate;
   timeRange: string;
   userId: UserId;
-  initDataUnsafe: InitDataUnsafe;
 }) => {
   const response = await api.post("/api/updateRota", params);
   return response.data;
 };
 
 export const addRotaMulti = async (params: {
-  branch: Department;
+  branch: DepartmentId;
   startDate: ISODate;
   endDate: ISODate;
   timeRanges: string[];
   daysOfWeek: number[];
   userId: UserId;
   allowOccupiedSlots?: boolean;
-  initDataUnsafe: InitDataUnsafe;
 }) => {
   const response = await api.post("/api/addRotaMulti", params);
   return response.data;
 };
 
 export const removeRotaMulti = async (params: {
-  branch: Department;
+  branch: DepartmentId;
   startDate: ISODate;
   endDate: ISODate;
   timeRanges: string[];
   daysOfWeek: number[];
   userId: UserId;
-  initDataUnsafe: InitDataUnsafe;
 }) => {
   const response = await api.post("/api/removeRotaMulti", params);
   return response.data;
@@ -81,29 +94,38 @@ export const removeRotaMulti = async (params: {
 // ///// //
 // USERS //
 // ///// //
-export const getUsers = async (params: {
-  branch: Department;
-  initDataUnsafe: InitDataUnsafe;
-}) => {
+export const fetchUserDetail = async (userId: UserId): Promise<UserDetail> => {
+  const response = await api.get<UserDetail>(`/api/users/${userId}`);
+  return response.data;
+};
+
+export const getUsers = async (params: { branch: DepartmentId }) => {
   const response = await api.post("/api/users", params);
   return response.data;
 };
 
-export const updateUser = async (params: {
-  branch: Department;
-  userObj: User;
-  initDataUnsafe: InitDataUnsafe;
-}) => {
+export const updateUser = async (params: { branch: DepartmentId; userObj: User }) => {
   const response = await api.post("/api/updateUser", params);
   return response.data;
 };
 
-export const removeUser = async (params: {
-  branch: Department;
-  userId: UserId;
-  initDataUnsafe: InitDataUnsafe;
-}) => {
+export const removeUser = async (params: { branch: DepartmentId; userId: UserId }) => {
   const response = await api.post("/api/removeUser", params);
+  return response.data;
+};
+
+// /////////// //
+// DEPARTMENTS //
+// /////////// //
+export const fetchDepartments = async (): Promise<Department[]> => {
+  const response = await api.get<Department[]>("/api/departments");
+  return response.data;
+};
+
+export const fetchDepartment = async (
+  departmentId: DepartmentId
+): Promise<Department> => {
+  const response = await api.get<Department>(`/api/departments/${departmentId}`);
   return response.data;
 };
 
@@ -111,7 +133,7 @@ export const removeUser = async (params: {
 // STATS //
 // ///// //
 export const getStats = async (params: {
-  branch: Department;
+  branch: DepartmentId;
   userIds: UserId[];
   dateRanges: DateRange[];
 }) => {
@@ -120,7 +142,7 @@ export const getStats = async (params: {
 };
 
 export const getStatsCumulative = async (params: {
-  branch: Department;
+  branch: DepartmentId;
   userId: UserId;
   dateRanges: DateRange[];
 }) => {

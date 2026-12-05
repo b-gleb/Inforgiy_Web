@@ -9,8 +9,7 @@ export default function PageSelector({
   onDateChange,
   branch,
   isRotaAdmin,
-  userBranches,
-  initDataUnsafe,
+  maxDuties,
   navigate,
   showStatDropdown,
   setShowStatDropdown,
@@ -40,10 +39,9 @@ export default function PageSelector({
           window.Telegram.WebApp.HapticFeedback.impactOccurred("medium");
           navigate("./calendar", {
             state: {
-              branch: branch,
+              branch,
               rotaAdmin: isRotaAdmin,
-              maxDuties: userBranches[branch].maxDuties,
-              initDataUnsafe: initDataUnsafe
+              maxDuties
             }
           });
         }}
@@ -86,8 +84,7 @@ export default function PageSelector({
                 window.Telegram.WebApp.HapticFeedback.impactOccurred("medium");
                 navigate("./stats/overview", {
                   state: {
-                    branch: branch,
-                    initDataUnsafe: initDataUnsafe
+                    branch
                   }
                 });
               }}

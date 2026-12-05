@@ -3,10 +3,10 @@ import { toast } from "react-toastify";
 import { getUsers, removeUser, updateUser } from "@/services/api.ts";
 import catchResponseError from "@/utils/responseError";
 
-export function useGetUsers({ branch, initDataUnsafe }, options = {}) {
+export function useGetUsers({ branch }, options = {}) {
   return useQuery({
     queryKey: ["users", branch],
-    queryFn: () => getUsers({ branch, initDataUnsafe }),
+    queryFn: () => getUsers({ branch }),
     staleTime: 5 * 60 * 1000,
     ...options
   });
