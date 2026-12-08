@@ -142,7 +142,8 @@ export default function StatsOverview() {
 
         const data = await queryClient.fetchQuery({
           queryKey: ["timeSeriesStats", branch, { userIds, dateRanges: intervals }],
-          queryFn: () => fetchTimeSeriesStats({ departmentId: branch, userIds, dateRanges: intervals })
+          queryFn: () =>
+            fetchTimeSeriesStats({ departmentId: branch, userIds, dateRanges: intervals })
         });
         const newRowData = transformStatsOverviewData(data);
 

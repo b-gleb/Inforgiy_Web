@@ -17,7 +17,7 @@ import { useMemo, useState } from "react";
 import Chart from "react-apexcharts";
 import { Skeleton } from "@/components/ui/skeleton";
 // API
-import { useTimeSeriesStats, useCumulativeStats } from "@/hooks/statHooks.js";
+import { useCumulativeStats, useTimeSeriesStats } from "@/hooks/statHooks.js";
 // Components
 import StatCard from "@/pages/statistics/personal/components/StatCard/StatCard.tsx";
 
@@ -43,18 +43,20 @@ export default function PersonalStats({ branch, userId }) {
   // CARDS
   const now = new Date();
 
-  const { data: personalStatsResponse, status: personalStatsStatus } = useTimeSeriesStats({
-    departmentId: branch,
-    userIds: [userId],
-    dateRanges: [
-      getWeekRange(now),
-      getWeekRange(subWeeks(now, 1)),
-      getMonthRange(now),
-      getMonthRange(subMonths(now, 1)),
-      getYearRange(now),
-      getYearRange(subYears(now, 1))
-    ]
-  });
+  const { data: personalStatsResponse, status: personalStatsStatus } = useTimeSeriesStats(
+    {
+      departmentId: branch,
+      userIds: [userId],
+      dateRanges: [
+        getWeekRange(now),
+        getWeekRange(subWeeks(now, 1)),
+        getMonthRange(now),
+        getMonthRange(subMonths(now, 1)),
+        getYearRange(now),
+        getYearRange(subYears(now, 1))
+      ]
+    }
+  );
 
   const personalStatsData = useMemo(() => {
     if (!personalStatsResponse) return null;
