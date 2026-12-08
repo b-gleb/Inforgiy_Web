@@ -17,7 +17,7 @@ import { useMemo, useState } from "react";
 import Chart from "react-apexcharts";
 import { Skeleton } from "@/components/ui/skeleton";
 // API
-import { useGetStats, useGetStatsCumulative } from "@/hooks/statHooks.js";
+import { useTimeSeriesStats, useCumulativeStats } from "@/hooks/statHooks.js";
 // Components
 import StatCard from "@/pages/statistics/personal/components/StatCard/StatCard.tsx";
 
@@ -43,8 +43,8 @@ export default function PersonalStats({ branch, userId }) {
   // CARDS
   const now = new Date();
 
-  const { data: personalStatsResponse, status: personalStatsStatus } = useGetStats({
-    branch,
+  const { data: personalStatsResponse, status: personalStatsStatus } = useTimeSeriesStats({
+    departmentId: branch,
     userIds: [userId],
     dateRanges: [
       getWeekRange(now),
@@ -108,8 +108,8 @@ export default function PersonalStats({ branch, userId }) {
     return ranges;
   }, []);
 
-  const { data: weeklyStatsResponse } = useGetStats({
-    branch,
+  const { data: weeklyStatsResponse } = useTimeSeriesStats({
+    departmentId: branch,
     userIds: [userId],
     dateRanges: weekRanges
   });
@@ -209,8 +209,8 @@ export default function PersonalStats({ branch, userId }) {
     ];
   }, []);
 
-  const { data: cumulativeStatsResponse } = useGetStatsCumulative({
-    branch,
+  const { data: cumulativeStatsResponse } = useCumulativeStats({
+    departmentId: branch,
     userId,
     dateRanges
   });

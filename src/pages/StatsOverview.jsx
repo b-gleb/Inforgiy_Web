@@ -23,10 +23,10 @@ import {
 import { ru } from "date-fns/locale";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useGetStats } from "@/hooks/statHooks";
+import { useTimeSeriesStats } from "@/hooks/statHooks";
 // API
 import { useGetUsers } from "@/hooks/userHooks";
-import { getStats } from "@/services/api.ts";
+import { fetchTimeSeriesStats } from "@/services/api.ts";
 import gridTheme from "@/styles/gridTheme";
 import localeText from "@/utils/gridLocale";
 // Utils
@@ -63,8 +63,8 @@ export default function StatsOverview() {
     { select: users => users.map(user => user.id) }
   );
 
-  const { data } = useGetStats(
-    { branch, userIds, dateRanges },
+  const { data } = useTimeSeriesStats(
+    { departmentId: branch, userIds, dateRanges },
     {
       select: stats => {
         const transformed = transformStatsOverviewData(stats);
@@ -141,8 +141,8 @@ export default function StatsOverview() {
         }
 
         const data = await queryClient.fetchQuery({
-          queryKey: ["overviewStats", branch, { userIds, dateRanges: intervals }],
-          queryFn: () => getStats({ branch, userIds, dateRanges: intervals })
+          queryKey: ["timeSeriesStats", branch, { userIds, dateRanges: intervals }],
+          queryFn: () => fetchTimeSeriesStats({ departmentId: branch, userIds, dateRanges: intervals })
         });
         const newRowData = transformStatsOverviewData(data);
 

@@ -132,21 +132,35 @@ export const fetchDepartment = async (
 // ///// //
 // STATS //
 // ///// //
-export const getStats = async (params: {
-  branch: DepartmentId;
+export const fetchTimeSeriesStats = async ({
+  departmentId,
+  userIds,
+  dateRanges
+}: {
+  departmentId: DepartmentId;
   userIds: UserId[];
   dateRanges: DateRange[];
 }) => {
-  const response = await api.post("/api/stats", params);
+  const response = await api.post(
+    `/api/departments/${departmentId}/statistics/time-series`,
+    { userIds, dateRanges }
+  );
   return response.data;
 };
 
-export const getStatsCumulative = async (params: {
-  branch: DepartmentId;
+export const fetchCumulativeStats = async ({
+  departmentId,
+  userId,
+  dateRanges
+}: {
+  departmentId: DepartmentId;
   userId: UserId;
   dateRanges: DateRange[];
 }) => {
-  const response = await api.post("/api/stats/cumulative", params);
+  const response = await api.post(
+    `/api/departments/${departmentId}/statistics/cumulative`,
+    { userId, dateRanges }
+  );
   return response.data;
 };
 
