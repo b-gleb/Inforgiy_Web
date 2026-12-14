@@ -1,6 +1,5 @@
 import axios from "axios";
 import type { Department, DepartmentId, JwtResponse, UserDetail } from "@/types/auth";
-import type { User } from "@/types/user";
 import { getAccessToken, persistToken } from "./tokenStorage";
 
 const apiUrl = import.meta.env.VITE_PROXY_URL;
@@ -104,13 +103,41 @@ export const fetchUsers = async ({ departmentId }: { departmentId: DepartmentId 
   return response.data;
 };
 
-export const updateUser = async (params: { branch: DepartmentId; userObj: User }) => {
-  const response = await api.post("/api/updateUser", params);
+export const postUser = async ({
+  departmentId,
+  body
+}: {
+  departmentId: DepartmentId;
+  body: object;
+}) => {
+  const response = await api.post(`/api/departments/${departmentId}/users`, body);
   return response.data;
 };
 
-export const removeUser = async (params: { branch: DepartmentId; userId: UserId }) => {
-  const response = await api.post("/api/removeUser", params);
+export const patchUser = async ({
+  departmentId,
+  userId,
+  body
+}: {
+  departmentId: DepartmentId;
+  userId: UserId;
+  body: object;
+}) => {
+  const response = await api.patch(
+    `/api/departments/${departmentId}/users/${userId}`,
+    body
+  );
+  return response.data;
+};
+
+export const deleteUser = async ({
+  departmentId,
+  userId
+}: {
+  departmentId: DepartmentId;
+  userId: UserId;
+}) => {
+  const response = await api.delete(`/api/departments/${departmentId}/users/${userId}`);
   return response.data;
 };
 

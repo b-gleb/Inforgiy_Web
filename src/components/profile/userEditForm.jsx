@@ -11,14 +11,22 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import { useRemoveUser, useUpdateUser } from "@/hooks/userHooks.js";
+import { useDeleteUser, usePatchUser, usePostUser } from "@/hooks/userHooks.js";
 import { userColors } from "@/utils/userColors.js";
 
 export default function UserEditForm({ branch, User }) {
   const navigate = useNavigate();
   const [editingUser, setEditingUser] = useState(User);
-  const { mutate: updateUser } = useUpdateUser();
-  const { mutate: removeUser } = useRemoveUser();
+
+  const isEditing = editingUser.id !== null;
+  const departmentId = branch;
+
+  const { mutate: postUser } = usePostUser({ departmentId });
+  const { mutate: patchUser } = usePatchUser({ departmentId, userId: editingUser.id });
+  const { mutate: deleteUser } = useDeleteUser({ departmentId, userId: editingUser.id });
+
+  const goToUserManagement = () =>
+    navigate("/Inforgiy_Web/", { state: { showUserManagement: true } });
 
   const handleChange = e => {
     const { name, value } = e.target;
@@ -35,18 +43,26 @@ export default function UserEditForm({ branch, User }) {
 
   const handleSubmit = e => {
     e.preventDefault();
-    updateUser(
-      { branch, userObj: editingUser },
-      {
-        onSuccess: _data => {
-          navigate("/Inforgiy_Web/", {
-            state: {
-              showUserManagement: true
-            }
-          });
-        }
+
+    if (isEditing) {
+      // PATCH: only nick and/or color, and only what actually changed
+      const body = {};
+      if (editingUser.nick !== User.nick) body.nick = editingUser.nick;
+      if (String(editingUser.color) !== String(User.color))
+        body.color = editingUser.color;
+
+      // Nothing changed, so skip the request
+      if (Object.keys(body).length === 0) {
+        goToUserManagement();
+        return;
       }
-    );
+
+      patchUser(body, { onSuccess: goToUserManagement });
+    } else {
+      // POST: username, nick and color are all required
+      const { username, nick, color } = editingUser;
+      postUser({ username, nick, color }, { onSuccess: goToUserManagement });
+    }
   };
 
   return (
@@ -59,7 +75,7 @@ export default function UserEditForm({ branch, User }) {
           value={editingUser.username}
           onChange={handleChange}
           required
-          readOnly={editingUser.id !== null}
+          readOnly={isEditing}
           autoComplete="off"
         />
       </Field>
@@ -99,22 +115,13 @@ export default function UserEditForm({ branch, User }) {
       </Field>
 
       <div className="flex space-x-2">
-        {editingUser.id !== null && (
+        {isEditing && (
           <Button
             type="button"
             variant="outline"
             size="icon-lg"
             className="flex-none"
-            onClick={() =>
-              removeUser(
-                { branch, userId: editingUser.id },
-                {
-                  onSuccess: _data => {
-                    navigate("/Inforgiy_Web/", { state: { showUserManagement: true } });
-                  }
-                }
-              )
-            }
+            onClick={() => deleteUser(undefined, { onSuccess: goToUserManagement })}
           >
             <Trash2 color="red" className="size-6" />
           </Button>
@@ -126,7 +133,7 @@ export default function UserEditForm({ branch, User }) {
           className="flex-1"
           onClick={() => {
             window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
-            navigate("/Inforgiy_Web/", { state: { showUserManagement: true } });
+            goToUserManagement();
           }}
         >
           Отменить
