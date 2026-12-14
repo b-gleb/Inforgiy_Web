@@ -99,8 +99,8 @@ export const fetchUserDetail = async (userId: UserId): Promise<UserDetail> => {
   return response.data;
 };
 
-export const getUsers = async (params: { branch: DepartmentId }) => {
-  const response = await api.post("/api/users", params);
+export const fetchUsers = async ({ departmentId }: { departmentId: DepartmentId }) => {
+  const response = await api.get(`/api/departments/${departmentId}/users`);
   return response.data;
 };
 

@@ -1,4 +1,4 @@
-import { useGetUsers } from "@/hooks/userHooks";
+import { useFetchUsers } from "@/hooks/userHooks";
 import UserSearch, { type UserSearchProps } from "./UserSearch";
 
 interface UserSearchContainerProps extends Omit<UserSearchProps, "status" | "users"> {
@@ -12,7 +12,7 @@ export default function UserSearchContainer({
   onAddUser,
   onClose
 }: UserSearchContainerProps) {
-  const { status, data } = useGetUsers({ branch: department });
+  const { status, data } = useFetchUsers({ departmentId: department });
   return (
     <div className="popup">
       <UserSearch

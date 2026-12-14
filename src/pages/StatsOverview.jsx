@@ -25,7 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTimeSeriesStats } from "@/hooks/statHooks";
 // API
-import { useGetUsers } from "@/hooks/userHooks";
+import { useFetchUsers } from "@/hooks/userHooks";
 import { fetchTimeSeriesStats } from "@/services/api.ts";
 import gridTheme from "@/styles/gridTheme";
 import localeText from "@/utils/gridLocale";
@@ -58,8 +58,8 @@ export default function StatsOverview() {
   const colorFilterRef = useRef("all");
   const [colorMap, setColorMap] = useState({ all: "Все цвета" });
 
-  const { data: userIds = [] } = useGetUsers(
-    { branch },
+  const { data: userIds = [] } = useFetchUsers(
+    { departmentId: branch },
     { select: users => users.map(user => user.id) }
   );
 

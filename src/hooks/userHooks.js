@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { getUsers, removeUser, updateUser } from "@/services/api.ts";
+import { fetchUsers, removeUser, updateUser } from "@/services/api.ts";
 import catchResponseError from "@/utils/responseError";
 
-export function useGetUsers({ branch }, options = {}) {
+export function useFetchUsers({ departmentId }, options = {}) {
   return useQuery({
-    queryKey: ["users", branch],
-    queryFn: () => getUsers({ branch }),
+    queryKey: ["users", departmentId],
+    queryFn: () => fetchUsers({ departmentId }),
     staleTime: 5 * 60 * 1000,
     ...options
   });
