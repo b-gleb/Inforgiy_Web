@@ -1,31 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format, subDays } from "date-fns";
 import {
-  addRotaMulti,
-  getRota,
-  getUserDuties,
-  removeRotaMulti,
-  updateRota
+  bulkAssign,
+  bulkUnassign,
+  deleteRota,
+  fetchRota,
+  fetchUserDuties,
+  putRota
 } from "@/services/api.ts";
 import catchResponseError from "@/utils/responseError";
 
-export function useRota({ branch, date }, options = {}) {
+export function useFetchRota({ departmentId, date }, options = {}) {
   return useQuery({
-    queryKey: ["rota", branch, date],
+    queryKey: ["rota", departmentId, date],
     queryFn: () =>
-      getRota({
-        branch,
+      fetchRota({
+        departmentId,
         date
       }),
     retry: false,
-    enabled: !!branch,
+    enabled: !!departmentId,
     staleTime: 2 * 60 * 1000,
     ...options
   });
 }
 
 export function useUserDuties(
-  { branch, userId, prevDays = 0, nextDays = 14 },
+  { departmentId, userId, prevDays = 0, nextDays = 14 },
   options = {}
 ) {
   const today = new Date();
@@ -33,39 +34,40 @@ export function useUserDuties(
   const endDate = format(addDays(today, nextDays), "yyyy-MM-dd");
 
   return useQuery({
-    queryKey: ["userDuties", branch, userId, prevDays, nextDays],
+    queryKey: ["userDuties", departmentId, userId, prevDays, nextDays],
     queryFn: () =>
-      getUserDuties({
-        branch,
+      fetchUserDuties({
+        departmentId,
         userId,
         startDate,
         endDate
       }),
-    enabled: !!branch && !!userId,
+    enabled: !!departmentId && !!userId,
     staleTime: 2 * 60 * 1000,
     ...options
   });
 }
 
-export const useUpdateRota = (options = {}, rotaRefetchType = "active") => {
+export const usePutRota = (options = {}, rotaRefetchType = "active") => {
   const queryClient = useQueryClient();
   const { onSuccess, onError, ...restOptions } = options;
 
   return useMutation({
-    mutationFn: updateRota,
+    mutationFn: putRota,
     ...restOptions,
 
     onSuccess: (data, variables, context) => {
       if (rotaRefetchType === "active") {
-        queryClient.setQueryData(["rota", variables.branch, variables.date], data);
+        queryClient.setQueryData(["rota", variables.departmentId, variables.date], data);
       } else {
         queryClient.invalidateQueries({
-          queryKey: ["rota", variables.branch, variables.date],
+          queryKey: ["rota", variables.departmentId, variables.date],
           refetchType: rotaRefetchType
         });
       }
+
       queryClient.invalidateQueries({
-        queryKey: ["userDuties", variables.branch, variables.userId]
+        queryKey: ["userDuties", variables.departmentId, variables.userId]
       });
 
       onSuccess?.(data, variables, context);
@@ -78,16 +80,53 @@ export const useUpdateRota = (options = {}, rotaRefetchType = "active") => {
   });
 };
 
-export const useAddRotaMulti = (options = {}) => {
+export const useDeleteRota = (options = {}, rotaRefetchType = "active") => {
   const queryClient = useQueryClient();
   const { onSuccess, onError, ...restOptions } = options;
 
   return useMutation({
-    mutationFn: addRotaMulti,
+    mutationFn: deleteRota,
     ...restOptions,
 
     onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["rota", variables.branch] });
+      if (rotaRefetchType === "active") {
+        queryClient.invalidateQueries({
+          queryKey: ["rota", variables.departmentId, variables.date]
+        });
+      } else {
+        queryClient.invalidateQueries({
+          queryKey: ["rota", variables.departmentId, variables.date],
+          refetchType: rotaRefetchType
+        });
+      }
+
+      queryClient.invalidateQueries({
+        queryKey: ["userDuties", variables.departmentId, variables.userId]
+      });
+
+      onSuccess?.(data, variables, context);
+    },
+
+    onError: (error, variables, context) => {
+      catchResponseError(error);
+      onError?.(error, variables, context);
+    }
+  });
+};
+
+export const useBulkAssign = (options = {}) => {
+  const queryClient = useQueryClient();
+  const { onSuccess, onError, ...restOptions } = options;
+
+  return useMutation({
+    mutationFn: bulkAssign,
+    ...restOptions,
+
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({
+        queryKey: ["rota", variables.departmentId]
+      });
+
       onSuccess?.(data, variables, context);
     },
 
@@ -98,16 +137,19 @@ export const useAddRotaMulti = (options = {}) => {
   });
 };
 
-export const useRemoveRotaMulti = (options = {}) => {
+export const useBulkUnassign = (options = {}) => {
   const queryClient = useQueryClient();
   const { onSuccess, onError, ...restOptions } = options;
 
   return useMutation({
-    mutationFn: removeRotaMulti,
+    mutationFn: bulkUnassign,
     ...restOptions,
 
     onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["rota", variables.branch] });
+      queryClient.invalidateQueries({
+        queryKey: ["rota", variables.departmentId]
+      });
+
       onSuccess?.(data, variables, context);
     },
 

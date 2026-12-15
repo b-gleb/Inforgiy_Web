@@ -39,34 +39,84 @@ export const exchangeToken = async (initDataUnsafe: object): Promise<string> => 
 // //// //
 // ROTA //
 // //// //
-export const getRota = async (params: { branch: DepartmentId; date: ISODate }) => {
-  const response = await api.get("/api/rota", { params });
+export const fetchRota = async ({
+  departmentId,
+  date
+}: {
+  departmentId: DepartmentId;
+  date: ISODate;
+}) => {
+  const response = await api.get(`/api/departments/${departmentId}/rota/${date}`);
   return response.data;
 };
 
-export const getUserDuties = async (params: {
-  branch: DepartmentId;
+export const fetchUserDuties = async ({
+  departmentId,
+  userId,
+  startDate,
+  endDate
+}: {
+  departmentId: DepartmentId;
   userId: UserId;
   startDate: ISODate;
   endDate: ISODate;
 }) => {
-  const response = await api.get("/api/userDuties", { params });
+  const response = await api.get(
+    `/api/departments/${departmentId}/users/${userId}/rota`,
+    {
+      params: {
+        startDate,
+        endDate
+      }
+    }
+  );
   return response.data;
 };
 
-export const updateRota = async (params: {
-  type: string;
-  branch: DepartmentId;
+export const putRota = async ({
+  departmentId,
+  date,
+  timeSlot,
+  userId
+}: {
+  departmentId: DepartmentId;
   date: ISODate;
-  timeRange: string;
+  timeSlot: number;
   userId: UserId;
 }) => {
-  const response = await api.post("/api/updateRota", params);
+  const response = await api.put(
+    `/api/departments/${departmentId}/rota/${date}/${timeSlot}/${userId}`
+  );
   return response.data;
 };
 
-export const addRotaMulti = async (params: {
-  branch: DepartmentId;
+export const deleteRota = async ({
+  departmentId,
+  date,
+  timeSlot,
+  userId
+}: {
+  departmentId: DepartmentId;
+  date: ISODate;
+  timeSlot: number;
+  userId: UserId;
+}) => {
+  const response = await api.delete(
+    `/api/departments/${departmentId}/rota/${date}/${timeSlot}/${userId}`
+  );
+  return response.data;
+};
+
+export const bulkAssign = async ({
+  departmentId,
+  startDate,
+  endDate,
+  timeRanges,
+  daysOfWeek,
+  userId,
+  allowOccupiedSlots = true
+}: {
+  departmentId: DepartmentId;
   startDate: ISODate;
   endDate: ISODate;
   timeRanges: string[];
@@ -74,19 +124,39 @@ export const addRotaMulti = async (params: {
   userId: UserId;
   allowOccupiedSlots?: boolean;
 }) => {
-  const response = await api.post("/api/addRotaMulti", params);
+  const response = await api.post(`/api/departments/${departmentId}/rota/bulk/assign`, {
+    startDate,
+    endDate,
+    timeRanges,
+    daysOfWeek,
+    userId,
+    allowOccupiedSlots
+  });
   return response.data;
 };
 
-export const removeRotaMulti = async (params: {
-  branch: DepartmentId;
+export const bulkUnassign = async ({
+  departmentId,
+  startDate,
+  endDate,
+  timeRanges,
+  daysOfWeek,
+  userId
+}: {
+  departmentId: DepartmentId;
   startDate: ISODate;
   endDate: ISODate;
   timeRanges: string[];
   daysOfWeek: number[];
   userId: UserId;
 }) => {
-  const response = await api.post("/api/removeRotaMulti", params);
+  const response = await api.post(`/api/departments/${departmentId}/rota/bulk/unassign`, {
+    startDate,
+    endDate,
+    timeRanges,
+    daysOfWeek,
+    userId
+  });
   return response.data;
 };
 

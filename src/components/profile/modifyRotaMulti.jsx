@@ -7,12 +7,12 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { useAddRotaMulti, useRemoveRotaMulti } from "@/hooks/rotaHooks";
+import { useBulkAssign, useBulkUnassign } from "@/hooks/rotaHooks";
 
 export default function ModifyRotaMulti({ branch, userId }) {
   // MUTATIONS
-  const { mutate: addRotaMulti } = useAddRotaMulti();
-  const { mutate: removeRotaMulti } = useRemoveRotaMulti();
+  const { mutate: addRotaMulti } = useBulkAssign();
+  const { mutate: removeRotaMulti } = useBulkUnassign();
   // STATES
   const [step, setStep] = useState(0);
   const [action, setAction] = useState(null);
@@ -94,7 +94,7 @@ export default function ModifyRotaMulti({ branch, userId }) {
     const slotCount =
       countDaysInRange(dateRange.from, dateRange.to, daysOfWeek) * hours.length;
     const data = {
-      branch,
+      departmentId: branch,
       startDate: dateRange.from,
       endDate: dateRange.to,
       timeRanges: hours.map(

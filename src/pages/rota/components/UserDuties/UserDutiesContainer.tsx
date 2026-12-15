@@ -2,18 +2,18 @@ import { useUserDuties } from "@/hooks/rotaHooks";
 import UserDuties from "./UserDuties";
 
 export interface UserDutiesContainerProps {
-  branch: string;
+  departmentId: string;
   userId: number;
   prevDays: number;
   nextDays: number;
 }
 
 export default function UserDutiesContainer({
-  branch,
+  departmentId,
   userId,
   prevDays,
   nextDays
 }: UserDutiesContainerProps) {
-  const { status, data } = useUserDuties({ branch, userId, prevDays, nextDays });
+  const { status, data } = useUserDuties({ departmentId, userId, prevDays, nextDays });
   return <UserDuties status={status} data={data} />;
 }
