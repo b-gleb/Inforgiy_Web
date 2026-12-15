@@ -10,9 +10,9 @@ import Loading from "@/components/loading.jsx";
 import { Button } from "@/components/ui/button.jsx";
 
 // API
-import { useUpdateRota } from "@/hooks/rotaHooks";
+import { useDeleteRota, usePutRota } from "@/hooks/rotaHooks";
 import { useAuth } from "@/hooks/useAuth";
-import { getRota } from "@/services/api.ts";
+import { fetchRota } from "@/services/api.ts";
 
 // CSS
 import "@/styles/WeeklyView.css";
@@ -198,8 +198,8 @@ export default function Calendar() {
     queries: days.map(day => ({
       queryKey: ["rota", branch, format(day, "yyyy-MM-dd")],
       queryFn: () =>
-        getRota({
-          branch,
+        fetchRota({
+          departmentId: branch,
           date: format(day, "yyyy-MM-dd")
         }),
       enabled: !!branch,
@@ -314,7 +314,8 @@ function CellPopUp({
 }) {
   const [showSearch, setShowSearch] = useState(null);
   // 'inactive' is set to prevent table reload when mutating rota data
-  const updateRota = useUpdateRota({}, "inactive");
+  const putRota = usePutRota({}, "inactive");
+  const deleteRota = useDeleteRota({}, "inactive");
 
   let date;
   let rowIndex;
@@ -324,25 +325,30 @@ function CellPopUp({
     rowIndex = selectedCellData.rowNode.rowIndex;
   }
 
-  const handleUpdateCell = async updateParams => {
-    updateParams.date = selectedCellData.column.colDef.field;
-    updateParams.timeRange = rowIndexToTime(rowIndex);
+  const handleUpdateCell = (mutation, targetUserId) => {
+    mutation.mutate(
+      {
+        departmentId: branch,
+        date: selectedCellData.column.colDef.field,
+        timeSlot: rowIndex,
+        userId: targetUserId
+      },
+      {
+        onSuccess: (data, _variable, _context) => {
+          selectedCellData.rowNode.setDataValue(
+            selectedCellData.column,
+            data[rowIndex].users
+          );
 
-    updateRota.mutate(updateParams, {
-      onSuccess: (data, _variable, _context) => {
-        selectedCellData.rowNode.setDataValue(
-          selectedCellData.column,
-          data[rowIndex].users
-        );
+          setSelectedCellData(prevState => ({
+            ...prevState,
+            users: data[rowIndex].users
+          }));
 
-        setSelectedCellData(prevState => ({
-          ...prevState,
-          users: data[rowIndex].users
-        }));
-
-        window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
+          window.Telegram.WebApp.HapticFeedback.impactOccurred("light");
+        }
       }
-    });
+    );
   };
 
   return (
@@ -396,11 +402,7 @@ function CellPopUp({
                       <button
                         type="button"
                         onClick={() => {
-                          handleUpdateCell({
-                            type: "remove",
-                            branch: branch,
-                            userId: user.id
-                          });
+                          handleUpdateCell(deleteRota, user.id);
                         }}
                       >
                         ✕
@@ -421,11 +423,7 @@ function CellPopUp({
                       size="lg"
                       className="flex-1 font-semibold"
                       onClick={() => {
-                        handleUpdateCell({
-                          type: "add",
-                          branch: branch,
-                          userId
-                        });
+                        handleUpdateCell(putRota, userId);
                       }}
                     >
                       Взять смену
@@ -456,11 +454,7 @@ function CellPopUp({
             department={branch}
             showAddUserButton={false}
             onSelectUser={userObj => {
-              handleUpdateCell({
-                type: "add",
-                branch: branch,
-                userId: userObj.id
-              });
+              handleUpdateCell(putRota, userObj.id);
               setShowSearch(null);
             }}
             onClose={() => setShowSearch(null)}

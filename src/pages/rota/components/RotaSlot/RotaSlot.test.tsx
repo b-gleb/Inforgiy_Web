@@ -44,6 +44,7 @@ const makeUser = (overrides: Partial<UserType> = {}): UserType =>
 const baseProps: RotaSlotProps = {
   department: "lns",
   label: "09:00-10:00",
+  timeSlot: 9,
   users: [],
   onRemove: vi.fn(),
   onAddSelf: vi.fn(),
@@ -135,13 +136,13 @@ describe("RotaSlot", () => {
     it("invokes onRemove independently for each user", () => {
       const onRemove = vi.fn();
       const users = [makeUser({ id: 1 }), makeUser({ id: 2 })];
-      setup({ users, label: "08:00-09:00", onRemove });
+      setup({ users, label: "08:00-09:00", timeSlot: 8, onRemove });
 
       fireEvent.click(screen.getByLabelText("remove-1"));
       fireEvent.click(screen.getByLabelText("remove-2"));
 
-      expect(onRemove).toHaveBeenNthCalledWith(1, 1, "08:00-09:00");
-      expect(onRemove).toHaveBeenNthCalledWith(2, 2, "08:00-09:00");
+      expect(onRemove).toHaveBeenNthCalledWith(1, 1, 8);
+      expect(onRemove).toHaveBeenNthCalledWith(2, 2, 8);
     });
   });
 
@@ -167,7 +168,7 @@ describe("RotaSlot", () => {
 
       fireEvent.click(screen.getByLabelText("Assign user"));
 
-      expect(onOpenUserSearch).toHaveBeenCalledTimes(1);
+      expect(onOpenUserSearch).toHaveBeenCalledWith(9);
     });
   });
 
@@ -187,14 +188,14 @@ describe("RotaSlot", () => {
       expect(screen.getByLabelText("Add yourself")).toBeInTheDocument();
     });
 
-    it("calls onAddSelf with the slot label when clicked", () => {
+    it("calls onAddSelf with the slot index when clicked", () => {
       const onAddSelf = vi.fn();
-      setup({ canAddSelf: true, label: "16:00-17:00", onAddSelf });
+      setup({ canAddSelf: true, label: "16:00-17:00", timeSlot: 16, onAddSelf });
 
       fireEvent.click(screen.getByLabelText("Add yourself"));
 
       expect(onAddSelf).toHaveBeenCalledTimes(1);
-      expect(onAddSelf).toHaveBeenCalledWith("16:00-17:00");
+      expect(onAddSelf).toHaveBeenCalledWith(16);
     });
   });
 

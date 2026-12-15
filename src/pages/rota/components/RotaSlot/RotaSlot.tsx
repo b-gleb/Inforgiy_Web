@@ -8,6 +8,8 @@ export interface RotaSlotProps {
   department: string;
   /** Label for the time slot */
   label: string;
+  /** Zero-based index of the time slot within the day */
+  timeSlot: number;
   /** Array of user objects for the time slot */
   users: UserType[];
   /** Array of user objects for the time slot in another department.
@@ -21,17 +23,18 @@ export interface RotaSlotProps {
   /** Based on user's permissions. Determines if a remove button will be shown in the `UserBox` */
   canRemove?: boolean;
   /** Function to be called when pressing the cross icon. Passed to the `UserBox` */
-  onRemove: (userId: number, timeRange: string) => void;
+  onRemove: (userId: number, timeSlot: number) => void;
   /** Function to be called when pressing the plus icon */
-  onAddSelf: (timeRange: string) => void;
+  onAddSelf: (timeSlot: number) => void;
   /** Function to be called when pressing the user icon */
-  onOpenUserSearch: (timeRange: string) => void;
+  onOpenUserSearch: (timeSlot: number) => void;
 }
 
 /** Component representing a single time slot in the rota */
 export default function RotaSlot({
   department,
   label,
+  timeSlot,
   users,
   secondaryUsers = null,
   canAddSelf = false,
@@ -67,7 +70,7 @@ export default function RotaSlot({
               key={user.id}
               userObj={user}
               canRemove={canRemove}
-              onRemove={() => onRemove(user.id, label)}
+              onRemove={() => onRemove(user.id, timeSlot)}
             />
           ))}
         </AnimatePresence>
@@ -78,7 +81,7 @@ export default function RotaSlot({
           <button
             type="button"
             className="p-1"
-            onClick={() => onOpenUserSearch(label)}
+            onClick={() => onOpenUserSearch(timeSlot)}
             aria-label="Assign user"
           >
             <User size={15} className="icon-text" />
@@ -89,7 +92,7 @@ export default function RotaSlot({
           <button
             type="button"
             className="p-1"
-            onClick={() => onAddSelf(label)}
+            onClick={() => onAddSelf(timeSlot)}
             aria-label="Add yourself"
           >
             <Plus size={15} className="icon-text" />

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 // API
-import { useUpdateRota } from "@/hooks/rotaHooks";
+import { usePutRota } from "@/hooks/rotaHooks";
 import RotaSlot, { type RotaSlotProps } from "./RotaSlot";
 
 // Lazy Loading
@@ -9,7 +9,7 @@ const UserSearchContainer = lazy(
 );
 
 interface SearchInfo {
-  timeRange: string;
+  timeSlot: number;
 }
 
 interface RotaSlotContainerProps extends Omit<RotaSlotProps, "onOpenUserSearch"> {
@@ -19,7 +19,7 @@ interface RotaSlotContainerProps extends Omit<RotaSlotProps, "onOpenUserSearch">
 
 export default function RotaSlotContainer({ date, ...props }: RotaSlotContainerProps) {
   const [searchInfo, setSearchInfo] = useState<SearchInfo | null>(null);
-  const updateRota = useUpdateRota();
+  const putRota = usePutRota();
 
   useEffect(() => {
     if (searchInfo) {
@@ -33,7 +33,7 @@ export default function RotaSlotContainer({ date, ...props }: RotaSlotContainerP
     <>
       <RotaSlot
         {...props}
-        onOpenUserSearch={(timeRange: string) => setSearchInfo({ timeRange })}
+        onOpenUserSearch={(timeSlot: number) => setSearchInfo({ timeSlot })}
       />
 
       {searchInfo && (
@@ -42,12 +42,11 @@ export default function RotaSlotContainer({ date, ...props }: RotaSlotContainerP
             department={props.department}
             showAddUserButton={false}
             onSelectUser={userObj =>
-              updateRota.mutate(
+              putRota.mutate(
                 {
-                  type: "add",
-                  branch: props.department,
+                  departmentId: props.department,
                   date,
-                  timeRange: searchInfo.timeRange,
+                  timeSlot: searchInfo.timeSlot,
                   userId: userObj.id
                 },
                 {

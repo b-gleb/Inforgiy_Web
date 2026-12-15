@@ -8,7 +8,7 @@ import { useSwipeable } from "react-swipeable";
 import BranchSelector from "@/components/BranchSelector";
 import PageSelector from "@/components/PageSelector";
 // API
-import { useRota, useUpdateRota } from "@/hooks/rotaHooks";
+import { useDeleteRota, useFetchRota, usePutRota } from "@/hooks/rotaHooks";
 import { useAuth } from "@/hooks/useAuth";
 import RotaSlotContainer from "@/pages/rota/components/RotaSlot/RotaSlotContainer";
 import UserDutiesContainer from "./rota/components/UserDuties/UserDutiesContainer";
@@ -64,10 +64,10 @@ function Main() {
     data: rotaData,
     isError: isRotaError,
     error: rotaError
-  } = useRota({ branch, date });
+  } = useFetchRota({ departmentId: branch, date });
 
-  const { data: secondaryRotaData } = useRota(
-    { branch: "gp", date },
+  const { data: secondaryRotaData } = useFetchRota(
+    { departmentId: "gp", date },
     { enabled: branch === "di" }
   );
 
@@ -201,7 +201,8 @@ function Main() {
   };
 
   // API mutations
-  const updateRota = useUpdateRota();
+  const putRota = usePutRota();
+  const deleteRota = useDeleteRota();
 
   return (
     <div className={`app ${sessionStorage.getItem("theme") || "light"}`}>
@@ -240,7 +241,7 @@ function Main() {
         />
       )}
 
-      <UserDutiesContainer branch={branch} userId={userId} />
+      <UserDutiesContainer departmentId={branch} userId={userId} />
 
       {isRotaError ? (
         <Suspense fallback={null}>
@@ -269,6 +270,7 @@ function Main() {
                   key={dutyHour.label}
                   department={branch}
                   date={date}
+                  timeSlot={index}
                   label={dutyHour.label}
                   users={dutyHour.users}
                   secondaryUsers={
@@ -283,13 +285,12 @@ function Main() {
                   }
                   canAddOthers={currentDepartment?.isAdmin ?? false}
                   canRemove={currentDepartment?.isAdmin ?? false}
-                  onRemove={(removeUserId, timeRange) => {
-                    updateRota.mutate(
+                  onRemove={(removeUserId, timeSlot) => {
+                    deleteRota.mutate(
                       {
-                        type: "remove",
-                        branch,
+                        departmentId: branch,
                         date,
-                        timeRange,
+                        timeSlot,
                         userId: removeUserId
                       },
                       {
@@ -299,13 +300,12 @@ function Main() {
                       }
                     );
                   }}
-                  onAddSelf={timeRange => {
-                    updateRota.mutate(
+                  onAddSelf={timeSlot => {
+                    putRota.mutate(
                       {
-                        type: "add",
-                        branch,
+                        departmentId: branch,
                         date,
-                        timeRange,
+                        timeSlot,
                         userId
                       },
                       {

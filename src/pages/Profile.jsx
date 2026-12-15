@@ -83,7 +83,7 @@ export default function Profile() {
                 <AccordionContent>
                   <Suspense fallback={null}>
                     <UserDutiesContainer
-                      branch={branch}
+                      departmentId={branch}
                       userId={editingUser.id}
                       prevDays={14}
                       nextDays={30}

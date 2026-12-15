@@ -1,36 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { getUsers, removeUser, updateUser } from "@/services/api.ts";
+import { deleteUser, fetchUsers, patchUser, postUser } from "@/services/api.ts";
 import catchResponseError from "@/utils/responseError";
 
-export function useGetUsers({ branch }, options = {}) {
+export function useFetchUsers({ departmentId }, options = {}) {
   return useQuery({
-    queryKey: ["users", branch],
-    queryFn: () => getUsers({ branch }),
+    queryKey: ["users", departmentId],
+    queryFn: () => fetchUsers({ departmentId }),
     staleTime: 5 * 60 * 1000,
     ...options
   });
 }
 
-export const useUpdateUser = (options = {}) => {
+export function usePostUser({ departmentId }, options = {}) {
   const queryClient = useQueryClient();
   const { onSuccess, onError, ...restOptions } = options;
 
   return useMutation({
-    mutationFn: updateUser,
+    mutationFn: body => postUser({ departmentId, body }),
     ...restOptions,
 
     onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["users", variables.branch] });
-      queryClient.invalidateQueries({ queryKey: ["rota", variables.branch] });
-      toast.success("Пользователь обновлен!");
+      queryClient.invalidateQueries({ queryKey: ["users", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["rota", departmentId] });
+      toast.success("Пользователь создан!");
       window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
       onSuccess?.(data, variables, context);
     },
 
     onError: (error, variables, context) => {
       if (error.response?.status === 404) {
-        toast.warn("Пользователь не найден!");
+        toast.error("Пользователь не найден!");
         window.Telegram.WebApp.HapticFeedback.notificationOccurred("error");
       } else {
         catchResponseError(error);
@@ -38,18 +38,47 @@ export const useUpdateUser = (options = {}) => {
       onError?.(error, variables, context);
     }
   });
-};
+}
 
-export const useRemoveUser = (options = {}) => {
+export function usePatchUser({ departmentId, userId }, options = {}) {
   const queryClient = useQueryClient();
   const { onSuccess, onError, ...restOptions } = options;
 
   return useMutation({
-    mutationFn: removeUser,
+    mutationFn: body => patchUser({ departmentId, userId, body }),
     ...restOptions,
 
     onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: ["users", variables.branch] });
+      queryClient.invalidateQueries({ queryKey: ["users", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["rota", departmentId] });
+      toast.success("Пользователь обновлен!");
+      window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
+      onSuccess?.(data, variables, context);
+    },
+
+    onError: (error, variables, context) => {
+      if (error.response?.status === 404) {
+        toast.error("Пользователь не найден!");
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred("error");
+      } else {
+        catchResponseError(error);
+      }
+      onError?.(error, variables, context);
+    }
+  });
+}
+
+export function useDeleteUser({ departmentId, userId }, options = {}) {
+  const queryClient = useQueryClient();
+  const { onSuccess, onError, ...restOptions } = options;
+
+  return useMutation({
+    mutationFn: () => deleteUser({ departmentId, userId }),
+    ...restOptions,
+
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["users", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["rota", departmentId] });
       toast.success("Пользователь удален!");
       window.Telegram.WebApp.HapticFeedback.notificationOccurred("success");
       onSuccess?.(data, variables, context);
@@ -60,4 +89,4 @@ export const useRemoveUser = (options = {}) => {
       onError?.(error, variables, context);
     }
   });
-};
+}

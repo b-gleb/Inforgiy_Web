@@ -1,6 +1,5 @@
 import axios from "axios";
 import type { Department, DepartmentId, JwtResponse, UserDetail } from "@/types/auth";
-import type { User } from "@/types/user";
 import { getAccessToken, persistToken } from "./tokenStorage";
 
 const apiUrl = import.meta.env.VITE_PROXY_URL;
@@ -40,34 +39,84 @@ export const exchangeToken = async (initDataUnsafe: object): Promise<string> => 
 // //// //
 // ROTA //
 // //// //
-export const getRota = async (params: { branch: DepartmentId; date: ISODate }) => {
-  const response = await api.get("/api/rota", { params });
+export const fetchRota = async ({
+  departmentId,
+  date
+}: {
+  departmentId: DepartmentId;
+  date: ISODate;
+}) => {
+  const response = await api.get(`/api/departments/${departmentId}/rota/${date}`);
   return response.data;
 };
 
-export const getUserDuties = async (params: {
-  branch: DepartmentId;
+export const fetchUserDuties = async ({
+  departmentId,
+  userId,
+  startDate,
+  endDate
+}: {
+  departmentId: DepartmentId;
   userId: UserId;
   startDate: ISODate;
   endDate: ISODate;
 }) => {
-  const response = await api.get("/api/userDuties", { params });
+  const response = await api.get(
+    `/api/departments/${departmentId}/users/${userId}/rota`,
+    {
+      params: {
+        startDate,
+        endDate
+      }
+    }
+  );
   return response.data;
 };
 
-export const updateRota = async (params: {
-  type: string;
-  branch: DepartmentId;
+export const putRota = async ({
+  departmentId,
+  date,
+  timeSlot,
+  userId
+}: {
+  departmentId: DepartmentId;
   date: ISODate;
-  timeRange: string;
+  timeSlot: number;
   userId: UserId;
 }) => {
-  const response = await api.post("/api/updateRota", params);
+  const response = await api.put(
+    `/api/departments/${departmentId}/rota/${date}/${timeSlot}/${userId}`
+  );
   return response.data;
 };
 
-export const addRotaMulti = async (params: {
-  branch: DepartmentId;
+export const deleteRota = async ({
+  departmentId,
+  date,
+  timeSlot,
+  userId
+}: {
+  departmentId: DepartmentId;
+  date: ISODate;
+  timeSlot: number;
+  userId: UserId;
+}) => {
+  const response = await api.delete(
+    `/api/departments/${departmentId}/rota/${date}/${timeSlot}/${userId}`
+  );
+  return response.data;
+};
+
+export const bulkAssign = async ({
+  departmentId,
+  startDate,
+  endDate,
+  timeRanges,
+  daysOfWeek,
+  userId,
+  allowOccupiedSlots = true
+}: {
+  departmentId: DepartmentId;
   startDate: ISODate;
   endDate: ISODate;
   timeRanges: string[];
@@ -75,19 +124,39 @@ export const addRotaMulti = async (params: {
   userId: UserId;
   allowOccupiedSlots?: boolean;
 }) => {
-  const response = await api.post("/api/addRotaMulti", params);
+  const response = await api.post(`/api/departments/${departmentId}/rota/bulk/assign`, {
+    startDate,
+    endDate,
+    timeRanges,
+    daysOfWeek,
+    userId,
+    allowOccupiedSlots
+  });
   return response.data;
 };
 
-export const removeRotaMulti = async (params: {
-  branch: DepartmentId;
+export const bulkUnassign = async ({
+  departmentId,
+  startDate,
+  endDate,
+  timeRanges,
+  daysOfWeek,
+  userId
+}: {
+  departmentId: DepartmentId;
   startDate: ISODate;
   endDate: ISODate;
   timeRanges: string[];
   daysOfWeek: number[];
   userId: UserId;
 }) => {
-  const response = await api.post("/api/removeRotaMulti", params);
+  const response = await api.post(`/api/departments/${departmentId}/rota/bulk/unassign`, {
+    startDate,
+    endDate,
+    timeRanges,
+    daysOfWeek,
+    userId
+  });
   return response.data;
 };
 
@@ -99,18 +168,46 @@ export const fetchUserDetail = async (userId: UserId): Promise<UserDetail> => {
   return response.data;
 };
 
-export const getUsers = async (params: { branch: DepartmentId }) => {
-  const response = await api.post("/api/users", params);
+export const fetchUsers = async ({ departmentId }: { departmentId: DepartmentId }) => {
+  const response = await api.get(`/api/departments/${departmentId}/users`);
   return response.data;
 };
 
-export const updateUser = async (params: { branch: DepartmentId; userObj: User }) => {
-  const response = await api.post("/api/updateUser", params);
+export const postUser = async ({
+  departmentId,
+  body
+}: {
+  departmentId: DepartmentId;
+  body: object;
+}) => {
+  const response = await api.post(`/api/departments/${departmentId}/users`, body);
   return response.data;
 };
 
-export const removeUser = async (params: { branch: DepartmentId; userId: UserId }) => {
-  const response = await api.post("/api/removeUser", params);
+export const patchUser = async ({
+  departmentId,
+  userId,
+  body
+}: {
+  departmentId: DepartmentId;
+  userId: UserId;
+  body: object;
+}) => {
+  const response = await api.patch(
+    `/api/departments/${departmentId}/users/${userId}`,
+    body
+  );
+  return response.data;
+};
+
+export const deleteUser = async ({
+  departmentId,
+  userId
+}: {
+  departmentId: DepartmentId;
+  userId: UserId;
+}) => {
+  const response = await api.delete(`/api/departments/${departmentId}/users/${userId}`);
   return response.data;
 };
 
@@ -132,21 +229,35 @@ export const fetchDepartment = async (
 // ///// //
 // STATS //
 // ///// //
-export const getStats = async (params: {
-  branch: DepartmentId;
+export const fetchTimeSeriesStats = async ({
+  departmentId,
+  userIds,
+  dateRanges
+}: {
+  departmentId: DepartmentId;
   userIds: UserId[];
   dateRanges: DateRange[];
 }) => {
-  const response = await api.post("/api/stats", params);
+  const response = await api.post(
+    `/api/departments/${departmentId}/statistics/time-series`,
+    { userIds, dateRanges }
+  );
   return response.data;
 };
 
-export const getStatsCumulative = async (params: {
-  branch: DepartmentId;
+export const fetchCumulativeStats = async ({
+  departmentId,
+  userId,
+  dateRanges
+}: {
+  departmentId: DepartmentId;
   userId: UserId;
   dateRanges: DateRange[];
 }) => {
-  const response = await api.post("/api/stats/cumulative", params);
+  const response = await api.post(
+    `/api/departments/${departmentId}/statistics/cumulative`,
+    { userId, dateRanges }
+  );
   return response.data;
 };
 
